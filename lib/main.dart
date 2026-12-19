@@ -3,11 +3,6 @@ import 'package:flutter/material.dart';
 void main() {
   runApp(const TichapApp());
 }
-import 'package:flutter/material.dart';
-
-void main() {
-  runApp(const TichapApp());
-}
 
 class TichapApp extends StatelessWidget {
   const TichapApp({super.key});
