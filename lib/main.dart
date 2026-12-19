@@ -144,10 +144,13 @@ class _MotoPageState extends State<MotoPage> {
     super.dispose();
   }
 
-  void confirmerCommande() {
+
+  Future<void> confirmerCommande() async {
+    final distance = double.tryParse(distanceController.text) ?? 0;
+
     if (departController.text.trim().isEmpty ||
         destinationController.text.trim().isEmpty ||
-        (double.tryParse(distanceController.text) ?? 0) <= 0) {
+        distance <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Veuillez remplir tous les champs correctement.'),
@@ -156,25 +159,30 @@ class _MotoPageState extends State<MotoPage> {
       return;
     }
 
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Commande préparée'),
-        content: Text(
-          'Départ : ${departController.text}\n'
-          'Destination : ${destinationController.text}\n'
-          'Distance : ${distanceController.text} km\n'
-          'Prix estimé : $prix FCFA\n\n'
-          'La commande n’est pas encore envoyée à un chauffeur.',
+    try {
+      await Supabase.instance.client.from('delivery_orders').insert({
+        'departure': departController.text.trim(),
+        'destination': destinationController.text.trim(),
+        'distance_km': distance,
+        'price_fcfa': prix,
+        'vehicle_type': 'moto',
+        'status': 'en attente',
+      });
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Commande enregistrée avec succès !'),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Fermer'),
-          ),
-        ],
-      ),
-    );
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erreur lors de l’enregistrement : $e')),
+      );
+    }
   }
 
   @override
