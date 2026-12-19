@@ -123,7 +123,7 @@ class _MotoPageState extends State<MotoPage> {
   void calculerPrix() {
     final distance = double.tryParse(distanceController.text) ?? 0;
     setState(() {
-      prix = distance <= 0 ? 400 : (distance * 500).ceil();
+      prix = distance <= 0 ? 400 : (distance * 250).ceil();
       if (prix < 400) prix = 400;
     });
   }
@@ -230,7 +230,7 @@ class _MotoPageState extends State<MotoPage> {
                       color: green,
                     ),
                   ),
-                  const Text('500 FCFA/km - minimum 400 FCFA'),
+                  const Text('250 FCFA/km - minimum 400 FCFA'),
                 ],
               ),
             ),
