@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 const adminGreen = Color(0xFF138A52);
 
@@ -41,6 +42,34 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Erreur : $e')),
+      );
+    }
+  }
+
+  Future<void> ouvrirDocument(String? chemin, String titre) async {
+    if (chemin == null || chemin.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Document absent : $titre")),
+      );
+      return;
+    }
+    try {
+      final url = await Supabase.instance.client.storage
+          .from("documents-chauffeurs")
+          .createSignedUrl(chemin, 600);
+      final ouvert = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!ouvert && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Impossible d’ouvrir le document.")),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Erreur document : $e")),
       );
     }
   }
@@ -109,6 +138,42 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                             ),
                             Text('Téléphone : ${chauffeur['phone'] ?? ''}'),
                             Text('Statut : $statut'),
+                            const SizedBox(height: 10),
+                            const Text(
+                              'Documents du chauffeur',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: () => ouvrirDocument(chauffeur['profile_photo'], 'Photo de profil'),
+                                  icon: const Icon(Icons.person),
+                                  label: const Text('Photo'),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: () => ouvrirDocument(chauffeur['id_document'], 'Pièce d’identité'),
+                                  icon: const Icon(Icons.badge),
+                                  label: const Text('Identité'),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: () => ouvrirDocument(chauffeur['driving_permit'], 'Permis de conduire'),
+                                  icon: const Icon(Icons.credit_card),
+                                  label: const Text('Permis'),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: () => ouvrirDocument(chauffeur['vehicle_photo'], 'Photo de la moto'),
+                                  icon: const Icon(Icons.motorcycle),
+                                  label: const Text('Moto'),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: () => ouvrirDocument(chauffeur['vehicle_registration'], 'Carte grise'),
+                                  icon: const Icon(Icons.description),
+                                  label: const Text('Carte grise'),
+                                ),
+                              ],
+                            ),
                             const SizedBox(height: 10),
                             if (statut == 'pending')
                               Row(
