@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-const green = Color(0xFF138A52);
+const adminGreen = Color(0xFF138A52);
 
 class AdminLoginPage extends StatefulWidget {
   const AdminLoginPage({super.key});
