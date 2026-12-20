@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+const green = Color(0xFF138A52);
 
 class AdminLoginPage extends StatefulWidget {
   const AdminLoginPage({super.key});
@@ -62,7 +63,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Connexion administrateur'),
-        backgroundColor: green,
+        backgroundColor: adminGreen,
         foregroundColor: Colors.white,
       ),
       body: Padding(
@@ -72,7 +73,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
             const Icon(
               Icons.admin_panel_settings,
               size: 70,
-              color: green,
+              color: adminGreen,
             ),
             const SizedBox(height: 25),
             TextField(
