@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'admin_page.dart';
 
-import 'driver_registration_page.dart';
+import 'driver_access_page.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -83,7 +83,7 @@ class HomePage extends StatelessWidget {
             Icons.motorcycle,
             'Espace chauffeur',
             'Inscrivez-vous pour devenir chauffeur TICHAP.',
-            const DriverRegistrationPage(),
+            const DriverAccessPage(),
           ),
           serviceCard(
             context,
