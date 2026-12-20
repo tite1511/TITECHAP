@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:image_picker/image_picker.dart';
+import 'dart:io';
 
 const driverGreen = Color(0xFF138A52);
 
@@ -15,13 +17,30 @@ class _DriverRegistrationPageState
     extends State<DriverRegistrationPage> {
   final nomController = TextEditingController();
   final telephoneController = TextEditingController();
-  final photoController = TextEditingController();
-  final identiteController = TextEditingController();
-  final permisController = TextEditingController();
-  final motoController = TextEditingController();
-  final carteGriseController = TextEditingController();
 
   bool loading = false;
+  final ImagePicker picker = ImagePicker();
+  final Map<String, XFile?> fichiers = {
+    'photo': null,
+    'identite': null,
+    'permis': null,
+    'moto': null,
+    'carte_grise': null,
+  };
+
+  Future<String?> envoyerPhoto(String cle) async {
+    final image = fichiers[cle];
+    if (image == null) return null;
+    final extension = image.name.contains(".") ? image.name.split(".").last : "jpg";
+    final chemin = "drivers/${DateTime.now().microsecondsSinceEpoch}_${cle}.${extension}";
+    await Supabase.instance.client.storage.from("documents-chauffeurs").upload(chemin, File(image.path));
+    return chemin;
+  }
+
+  Future<void> choisirPhoto(String cle) async {
+    final image = await picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
+    if (image != null && mounted) setState(() => fichiers[cle] = image);
+  }
 
   Future<void> inscrireChauffeur() async {
     if (nomController.text.trim().isEmpty ||
@@ -37,15 +56,21 @@ class _DriverRegistrationPageState
     setState(() => loading = true);
 
     try {
-      await Supabase.instance.client.from('drivers').insert({
-        'full_name': nomController.text.trim(),
-        'phone': telephoneController.text.trim(),
-        'profile_photo': photoController.text.trim(),
-        'id_document': identiteController.text.trim(),
-        'driving_permit': permisController.text.trim(),
-        'vehicle_photo': motoController.text.trim(),
-        'vehicle_registration': carteGriseController.text.trim(),
-        'approval_status': 'pending',
+      final photo = await envoyerPhoto("photo");
+      final identite = await envoyerPhoto("identite");
+      final permis = await envoyerPhoto("permis");
+      final moto = await envoyerPhoto("moto");
+      final carteGrise = await envoyerPhoto("carte_grise");
+
+      await Supabase.instance.client.from("drivers").insert({
+        "full_name": nomController.text.trim(),
+        "phone": telephoneController.text.trim(),
+        "profile_photo": photo,
+        "id_document": identite,
+        "driving_permit": permis,
+        "vehicle_photo": moto,
+        "vehicle_registration": carteGrise,
+        "approval_status": "pending",
       });
 
       if (!mounted) return;
@@ -74,11 +99,6 @@ class _DriverRegistrationPageState
   void dispose() {
     nomController.dispose();
     telephoneController.dispose();
-    photoController.dispose();
-    identiteController.dispose();
-    permisController.dispose();
-    motoController.dispose();
-    carteGriseController.dispose();
     super.dispose();
   }
 
@@ -91,6 +111,18 @@ class _DriverRegistrationPageState
           labelText: titre,
           border: const OutlineInputBorder(),
         ),
+      ),
+    );
+  }
+
+  Widget boutonDocument(String titre, String cle) {
+    final fichier = fichiers[cle];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: OutlinedButton.icon(
+        onPressed: loading ? null : () => choisirPhoto(cle),
+        icon: const Icon(Icons.photo_library),
+        label: Text(fichier == null ? "Choisir : $titre" : fichier.name),
       ),
     );
   }
@@ -119,11 +151,11 @@ class _DriverRegistrationPageState
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 18),
-          champ('Lien de la photo de profil', photoController),
-          champ('Lien de la pièce d’identité', identiteController),
-          champ('Lien du permis de conduire', permisController),
-          champ('Lien de la photo de la moto', motoController),
-          champ('Lien de la carte grise', carteGriseController),
+          boutonDocument("Photo de profil", "photo"),
+          boutonDocument("Pièce d’identité", "identite"),
+          boutonDocument("Permis de conduire", "permis"),
+          boutonDocument("Photo de la moto", "moto"),
+          boutonDocument("Carte grise", "carte_grise"),
           const SizedBox(height: 15),
           ElevatedButton(
             onPressed: loading ? null : inscrireChauffeur,
