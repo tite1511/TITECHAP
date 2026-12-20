@@ -1,3 +1,4 @@
+import 'driver_dashboard.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -61,8 +62,10 @@ class _DriverLoginPageState extends State<DriverLoginPage> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Connexion réussie !')),
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => const DriverDashboardPage(),
+        ),
       );
     } on AuthException catch (e) {
       if (mounted) {
