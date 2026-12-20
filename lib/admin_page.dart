@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'admin_dashboard.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 const adminGreen = Color(0xFF138A52);
 
@@ -33,9 +34,10 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Connexion administrateur réussie.'),
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const AdminDashboardPage(),
         ),
       );
     } catch (e) {
