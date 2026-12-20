@@ -26,9 +26,10 @@ jobs:
         run: grep -E "applicationId|namespace" android/app/build.gradle*
 
 
-      - name: Autoriser Internet Android
-        run: sed -i "/<application/i\    <uses-permission android:name=\"android.permission.INTERNET\" />" android/app/src/main/AndroidManifest.xml
-
+      - name: Configurer le lien de reinitialisation TICHAP
+        run: |
+          sed -i '/<application/i\    <uses-permission android:name="android.permission.INTERNET" />' android/app/src/main/AndroidManifest.xml
+          sed -i '/<\/activity>/i\                <intent-filter>\n                    <action android:name="android.intent.action.VIEW" />\n                    <category android:name="android.intent.category.DEFAULT" />\n                    <category android:name="android.intent.category.BROWSABLE" />\n                    <data android:scheme="tichap" android:host="reset-password" />\n                </intent-filter>' android/app/src/main/AndroidManifest.xml
       - name: Installer les dependances
         run: flutter pub get
 
