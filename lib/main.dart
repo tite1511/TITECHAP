@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'admin_page.dart';
 
 import 'driver_access_page.dart';
+import 'driver_reset_password_page.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -16,12 +18,48 @@ Future<void> main() async {
 
 const green = Color(0xFF138A52);
 
-class TichapApp extends StatelessWidget {
+class TichapApp extends StatefulWidget {
   const TichapApp({super.key});
+
+  @override
+  State<TichapApp> createState() => _TichapAppState();
+}
+
+class _TichapAppState extends State<TichapApp> {
+  final GlobalKey<NavigatorState> navigatorKey =
+      GlobalKey<NavigatorState>();
+
+  StreamSubscription<AuthState>? authSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+
+    authSubscription =
+        Supabase.instance.client.auth.onAuthStateChange.listen(
+      (data) {
+        if (data.event == AuthChangeEvent.passwordRecovery) {
+          navigatorKey.currentState?.push(
+            MaterialPageRoute(
+              builder: (_) => const DriverResetPasswordPage(),
+            ),
+          );
+        }
+      },
+      onError: (error, stackTrace) {},
+    );
+  }
+
+  @override
+  void dispose() {
+    authSubscription?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
       title: 'TICHAP',
       theme: ThemeData(
