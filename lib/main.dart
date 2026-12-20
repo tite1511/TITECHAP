@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'admin_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -75,6 +76,13 @@ class HomePage extends StatelessWidget {
             'Tricycle et camionnette',
             'Transportez vos marchandises.',
             const ComingSoonPage(title: 'Tricycle et camionnette'),
+          ),
+          serviceCard(
+            context,
+            Icons.admin_panel_settings,
+            'Espace administrateur',
+            'Gérer les chauffeurs et les commandes.',
+            const AdminLoginPage(),
           ),
           const SizedBox(height: 25),
           const Text(
