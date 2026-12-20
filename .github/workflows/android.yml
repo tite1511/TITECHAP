@@ -22,6 +22,10 @@ jobs:
       - name: Creer le projet Android
         run: flutter create --project-name tichap --platforms=android .
 
+      - name: Verifier identifiant Android
+        run: grep -E "applicationId|namespace" android/app/build.gradle*
+
+
       - name: Autoriser Internet Android
         run: sed -i "/<application/i\    <uses-permission android:name=\"android.permission.INTERNET\" />" android/app/src/main/AndroidManifest.xml
 
