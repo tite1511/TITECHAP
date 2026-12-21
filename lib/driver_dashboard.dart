@@ -26,7 +26,7 @@ class _DriverDashboardPageState extends State<DriverDashboardPage> {
 
     final driver = await Supabase.instance.client
         .from('drivers')
-        .select('full_name')
+        .select('nom_complet')
         .eq('auth_user_id', user.id)
         .maybeSingle();
 
@@ -34,7 +34,7 @@ class _DriverDashboardPageState extends State<DriverDashboardPage> {
 
     if (driver != null) {
       setState(() {
-        driverName = driver['full_name'] ?? 'Chauffeur TICHAP';
+        driverName = driver['nom_complet'] ?? 'Chauffeur TICHAP';
       });
     }
   }
@@ -44,6 +44,7 @@ class _DriverDashboardPageState extends State<DriverDashboardPage> {
     if (!mounted) return;
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -121,4 +122,5 @@ class _DriverDashboardPageState extends State<DriverDashboardPage> {
     );
   }
 }
+
 

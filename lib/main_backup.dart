@@ -1,8 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Supabase.initialize(
+    url: const String.fromEnvironment('SUPABASE_URL'),
+    publishableKey: const String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY'),
+  );
+
   runApp(const TichapApp());
 }
+
+const green = Color(0xFF138A52);
 
 class TichapApp extends StatelessWidget {
   const TichapApp({super.key});
@@ -13,9 +23,7 @@ class TichapApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'TICHAP',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF138A52),
-        ),
+        colorScheme: ColorScheme.fromSeed(seedColor: green),
         useMaterial3: true,
       ),
       home: const HomePage(),
@@ -26,95 +34,244 @@ class TichapApp extends StatelessWidget {
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7F5),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF138A52),
+        backgroundColor: green,
         foregroundColor: Colors.white,
-        title: const Text(
-          'TICHAP',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
+        title: const Text('TICHAP'),
         centerTitle: true,
       ),
-      body: SingleChildScrollView(
+      body: ListView(
         padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Bienvenue sur TICHAP',
-              style: TextStyle(
-                fontSize: 25,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Que souhaitez-vous faire aujourd’hui ?',
-              style: TextStyle(fontSize: 16),
-            ),
-            const SizedBox(height: 25),
-            serviceCard(
-              icon: Icons.motorcycle,
-              title: 'Transport en moto',
-              description: 'Déplacez-vous rapidement.',
-            ),
-            serviceCard(
-              icon: Icons.inventory_2,
-              title: 'Livraison de colis',
-              description: 'Envoyez vos colis en toute simplicité.',
-            ),
-            serviceCard(
-              icon: Icons.local_shipping,
-              title: 'Tricycle et camionnette',
-              description: 'Transportez vos marchandises.',
-            ),
-            const SizedBox(height: 25),
-            const Text(
-              'Zone de service',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Nidrou, Piandrou et villages environnants',
-              style: TextStyle(fontSize: 15),
-            ),
-          ],
-        ),
+        children: [
+          const Text(
+            'Bienvenue sur TICHAP',
+            style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          const Text('Que souhaitez-vous faire aujourd’hui ?'),
+          const SizedBox(height: 25),
+          serviceCard(
+            context,
+            Icons.motorcycle,
+            'Transport en moto',
+            'Déplacez-vous rapidement.',
+            const MotoPage(),
+          ),
+          serviceCard(
+            context,
+            Icons.inventory_2,
+            'Livraison de colis',
+            'Envoyez vos colis en toute simplicité.',
+            const ComingSoonPage(title: 'Livraison de colis'),
+          ),
+          serviceCard(
+            context,
+            Icons.local_shipping,
+            'Tricycle et camionnette',
+            'Transportez vos marchandises.',
+            const ComingSoonPage(title: 'Tricycle et camionnette'),
+          ),
+          const SizedBox(height: 25),
+          const Text(
+            'Zone de service',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          const Text('Nidrou, Piandrou et villages environnants'),
+        ],
       ),
     );
   }
 
-  Widget serviceCard({
-    required IconData icon,
-    required String title,
-    required String description,
-  }) {
+  Widget serviceCard(
+    BuildContext context,
+    IconData icon,
+    String title,
+    String description,
+    Widget page,
+  ) {
     return Card(
       margin: const EdgeInsets.only(bottom: 15),
-      elevation: 2,
       child: ListTile(
         contentPadding: const EdgeInsets.all(15),
-        leading: Icon(
-          icon,
-          color: const Color(0xFF138A52),
-          size: 38,
-        ),
-        title: Text(
-          title,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
+        leading: Icon(icon, color: green, size: 38),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: Text(description),
         trailing: const Icon(Icons.arrow_forward_ios),
-        onTap: () {},
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => page),
+          );
+        },
       ),
     );
   }
 }
+
+class MotoPage extends StatefulWidget {
+  const MotoPage({super.key});
+
+  @override
+  State<MotoPage> createState() => _MotoPageState();
+}
+
+class _MotoPageState extends State<MotoPage> {
+  final departController = TextEditingController();
+  final destinationController = TextEditingController();
+  final distanceController = TextEditingController();
+
+  int prix = 400;
+
+  void calculerPrix() {
+    final distance = double.tryParse(distanceController.text) ?? 0;
+    setState(() {
+      prix = distance <= 0 ? 400 : (distance * 250).ceil();
+      if (prix < 400) prix = 400;
+    });
+  }
+
+  @override
+  void dispose() {
+    departController.dispose();
+    destinationController.dispose();
+    distanceController.dispose();
+    super.dispose();
+  }
+
+  void confirmerCommande() {
+    if (departController.text.trim().isEmpty ||
+        destinationController.text.trim().isEmpty ||
+        (double.tryParse(distanceController.text) ?? 0) <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Veuillez remplir tous les champs correctement.'),
+        ),
+      );
+      return;
+    }
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Commande préparée'),
+        content: Text(
+          'Départ : ${departController.text}\n'
+          'Destination : ${destinationController.text}\n'
+          'Distance : ${distanceController.text} km\n'
+          'Prix estimé : $prix FCFA\n\n'
+          'La commande n’est pas encore envoyée à un chauffeur.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Fermer'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Transport en moto'),
+        backgroundColor: green,
+        foregroundColor: Colors.white,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          const Text(
+            'Commander une moto',
+            style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 20),
+          TextField(
+            controller: departController,
+            decoration: const InputDecoration(
+              labelText: 'Lieu de départ',
+              prefixIcon: Icon(Icons.location_on),
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 15),
+          TextField(
+            controller: destinationController,
+            decoration: const InputDecoration(
+              labelText: 'Destination',
+              prefixIcon: Icon(Icons.flag),
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 15),
+          TextField(
+            controller: distanceController,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (_) => calculerPrix(),
+            decoration: const InputDecoration(
+              labelText: 'Distance routière en kilomètres',
+              prefixIcon: Icon(Icons.route),
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 25),
+          Card(
+            color: const Color(0xFFE5F4EB),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                children: [
+                  const Text('Prix estimé'),
+                  const SizedBox(height: 8),
+                  Text(
+                    '$prix FCFA',
+                    style: const TextStyle(
+                      fontSize: 30,
+                      fontWeight: FontWeight.bold,
+                      color: green,
+                    ),
+                  ),
+                  const Text('250 FCFA/km - minimum 400 FCFA'),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: green,
+              padding: const EdgeInsets.all(16),
+            ),
+            onPressed: confirmerCommande,
+            child: const Text('Confirmer ma commande'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class ComingSoonPage extends StatelessWidget {
+  final String title;
+
+  const ComingSoonPage({super.key, required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: const Center(
+        child: Text('Ce service sera bientôt disponible.'),
+      ),
+    );
+  }
+}
+
 
