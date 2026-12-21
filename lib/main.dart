@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'admin_page.dart';
+import 'client_access_page.dart';
 
 import 'driver_access_page.dart';
 import 'driver_reset_password_page.dart';
@@ -100,7 +101,7 @@ class HomePage extends StatelessWidget {
             Icons.motorcycle,
             'Transport en moto',
             'Déplacez-vous rapidement.',
-            const MotoPage(),
+            const ClientAccessPage(),
           ),
           serviceCard(
             context,
@@ -213,8 +214,20 @@ class _MotoPageState extends State<MotoPage> {
       return;
     }
 
+    final user = Supabase.instance.client.auth.currentUser;
+
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Veuillez vous connecter avant de commander.')),
+      );
+      return;
+    }
+
     try {
       await Supabase.instance.client.from('delivery_orders').insert({
+        'client_auth_id': user.id,
+        'client_name': user.userMetadata?['full_name'] ?? 'Client TICHAP',
+        'client_phone': user.userMetadata?['phone'] ?? '',
         'departure': departController.text.trim(),
         'destination': destinationController.text.trim(),
         'distance_km': distance,
