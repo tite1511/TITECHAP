@@ -25,11 +25,11 @@ jobs:
       - name: Verifier identifiant Android
         run: grep -E "applicationId|namespace" android/app/build.gradle*
 
-
-      - name: Configurer le lien de reinitialisation TICHAP
+      - name: Configurer les autorisations GPS et le lien TICHAP
         run: |
-          sed -i '/<application/i\    <uses-permission android:name="android.permission.INTERNET" />' android/app/src/main/AndroidManifest.xml
+          sed -i '/<application/i\    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />' android/app/src/main/AndroidManifest.xml
           sed -i '/<\/activity>/i\                <intent-filter>\n                    <action android:name="android.intent.action.VIEW" />\n                    <category android:name="android.intent.category.DEFAULT" />\n                    <category android:name="android.intent.category.BROWSABLE" />\n                    <data android:scheme="tichap" android:host="reset-password" />\n                </intent-filter>' android/app/src/main/AndroidManifest.xml
+
       - name: Installer les dependances
         run: flutter pub get
 
@@ -41,5 +41,3 @@ jobs:
         with:
           name: TICHAP-Android
           path: build/app/outputs/flutter-apk/app-release.apk
-
-
