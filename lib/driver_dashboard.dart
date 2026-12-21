@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 const dashboardGreen = Color(0xFF138A52);
@@ -13,6 +15,72 @@ class _DriverDashboardPageState extends State<DriverDashboardPage> {
   String driverName = 'Chauffeur TICHAP';
   String? driverId;
   int selectedIndex = 0;
+
+  StreamSubscription<Position>? _positionSubscription;
+  bool _gpsStarting = false;
+
+  Future<void> _syncGpsTracking(List<Map<String, dynamic>> courses) async {
+    final active = courses.any((course) => course['status'] == 'en cours');
+
+    if (active) {
+      await _startDriverGps();
+    } else {
+      await _stopDriverGps();
+    }
+  }
+
+  Future<void> _startDriverGps() async {
+    if (driverId == null ||
+        _positionSubscription != null ||
+        _gpsStarting) return;
+
+    _gpsStarting = true;
+
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) return;
+
+      LocationPermission permission = await Geolocator.checkPermission();
+
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) return;
+
+      final id = driverId!;
+
+      _positionSubscription = Geolocator.getPositionStream(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          distanceFilter: 10,
+        ),
+      ).listen((position) async {
+        try {
+          await Supabase.instance.client
+              .from('driver_locations')
+              .upsert({
+            'driver_id': id,
+            'latitude': position.latitude,
+            'longitude': position.longitude,
+            'updated_at': DateTime.now().toUtc().toIso8601String(),
+          }, onConflict: 'driver_id');
+        } catch (e) {
+          debugPrint('Erreur GPS chauffeur : $e');
+        }
+      });
+    } catch (e) {
+      debugPrint('Impossible de démarrer le GPS : $e');
+    } finally {
+      _gpsStarting = false;
+    }
+  }
+
+  Future<void> _stopDriverGps() async {
+    await _positionSubscription?.cancel();
+    _positionSubscription = null;
+  }
+
 
   @override
   void initState() {
@@ -40,7 +108,14 @@ class _DriverDashboardPageState extends State<DriverDashboardPage> {
     }
   }
 
+  @override
+  void dispose() {
+    _positionSubscription?.cancel();
+    super.dispose();
+  }
+
   Future<void> logout() async {
+    await _stopDriverGps();
     await Supabase.instance.client.auth.signOut();
     if (!mounted) return;
     Navigator.of(context).popUntil((route) => route.isFirst);
@@ -54,7 +129,9 @@ class _DriverDashboardPageState extends State<DriverDashboardPage> {
         .eq('driver_id', driverId!)
         .order('accepted_at', ascending: false);
 
-    return List<Map<String, dynamic>>.from(result);
+    final courses = List<Map<String, dynamic>>.from(result);
+    await _syncGpsTracking(courses);
+    return courses;
   }
 
 Future<void> updateCourseStatus(String orderId, String currentStatus, String newStatus) async {

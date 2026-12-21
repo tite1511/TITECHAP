@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'admin_page.dart';
 import 'client_access_page.dart';
@@ -250,8 +251,31 @@ class _MotoPageState extends State<MotoPage> {
     }
 
     try {
+      final gpsActive = await Geolocator.isLocationServiceEnabled();
+      if (!gpsActive) {
+        throw Exception('Active le GPS de ton téléphone pour commander.');
+      }
+
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        throw Exception('Autorisation GPS nécessaire pour commander.');
+      }
+
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
+      );
+
       await Supabase.instance.client.from('delivery_orders').insert({
         'client_auth_id': user.id,
+        'client_latitude': position.latitude,
+        'client_longitude': position.longitude,
         'client_name': user.userMetadata?['full_name'] ?? 'Client TICHAP',
         'client_phone': user.userMetadata?['phone'] ?? '',
         'departure': departController.text.trim(),
