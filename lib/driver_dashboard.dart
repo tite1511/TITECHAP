@@ -45,11 +45,90 @@ class _DriverDashboardPageState extends State<DriverDashboardPage> {
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
+  Future<List<Map<String, dynamic>>> loadOrders() async {
+    final result = await Supabase.instance.client
+        .from('delivery_orders')
+        .select('id, departure, destination, distance_km, price_fcfa, status')
+        .eq('status', 'en attente')
+        .filter('driver_id', 'is', null)
+        .order('created_at', ascending: false);
+
+    return List<Map<String, dynamic>>.from(result);
+  }
+
+  Widget ordersPage() {
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: loadOrders(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        if (snapshot.hasError) {
+          return Center(
+            child: Text('Erreur : ${snapshot.error}'),
+          );
+        }
+
+        final orders = snapshot.data ?? [];
+
+        if (orders.isEmpty) {
+          return const Center(
+            child: Text('Aucune nouvelle commande pour le moment.'),
+          );
+        }
+
+        return RefreshIndicator(
+          onRefresh: () async {
+            setState(() {});
+            await loadOrders();
+          },
+          child: ListView.builder(
+            padding: const EdgeInsets.all(12),
+            itemCount: orders.length,
+            itemBuilder: (context, index) {
+              final order = orders[index];
+
+              return Card(
+                margin: const EdgeInsets.only(bottom: 12),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${order['departure']} → ${order['destination']}',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text('Distance : ${order['distance_km']} km'),
+                      Text('Prix : ${order['price_fcfa']} FCFA'),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'En attente',
+                        style: TextStyle(
+                          color: dashboardGreen,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final pages = [
-      const Center(child: Text('Nouvelles commandes')),
+      ordersPage(),
       const Center(child: Text('Mes courses')),
       const Center(child: Text('Mes revenus')),
       const Center(child: Text('Mon profil')),
@@ -77,10 +156,7 @@ class _DriverDashboardPageState extends State<DriverDashboardPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Bienvenue,',
-                  style: TextStyle(fontSize: 16),
-                ),
+                const Text('Bienvenue,', style: TextStyle(fontSize: 16)),
                 const SizedBox(height: 5),
                 Text(
                   driverName,
@@ -122,5 +198,4 @@ class _DriverDashboardPageState extends State<DriverDashboardPage> {
     );
   }
 }
-
 
