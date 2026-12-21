@@ -124,7 +124,9 @@ Future<void> acceptOrder(String orderId) async {
         ),
       );
     } else {
-      setState(() {});
+      setState(() {
+        selectedIndex = 1;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Commande acceptée avec succès !'),
