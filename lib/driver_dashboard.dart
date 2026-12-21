@@ -57,6 +57,34 @@ class _DriverDashboardPageState extends State<DriverDashboardPage> {
     return List<Map<String, dynamic>>.from(result);
   }
 
+Future<void> updateCourseStatus(String orderId, String currentStatus, String newStatus) async {
+  if (driverId == null) return;
+  try {
+    final result = await Supabase.instance.client
+        .from('delivery_orders')
+        .update({'status': newStatus})
+        .eq('driver_id', driverId!)
+        .eq('id', orderId)
+        .eq('status', currentStatus)
+        .select()
+        .maybeSingle();
+    if (result == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('La course a changé de statut. Actualisez.')),
+      );
+    } else {
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Statut mis à jour : ' + newStatus)),
+      );
+    }
+  } catch (e) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Erreur : ' + e.toString())),
+    );
+  }
+}
+
 Future<void> acceptOrder(String orderId) async {
   final client = Supabase.instance.client;
   final user = client.auth.currentUser;
@@ -165,6 +193,31 @@ Future<void> acceptOrder(String orderId) async {
                     Text('Prix : ${course['price_fcfa']} FCFA'),
                     const SizedBox(height: 8),
                     Text('Statut : ${course['status']}'),
+                    const SizedBox(height: 10),
+                    if (course['status'] == 'acceptée')
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () => updateCourseStatus(
+                            course['id'].toString(),
+                            'acceptée',
+                            'en cours',
+                          ),
+                          child: const Text('Démarrer la course'),
+                        ),
+                      ),
+                    if (course['status'] == 'en cours')
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () => updateCourseStatus(
+                            course['id'].toString(),
+                            'en cours',
+                            'terminée',
+                          ),
+                          child: const Text('Terminer la course'),
+                        ),
+                      ),
                   ],
                 ),
               ),
