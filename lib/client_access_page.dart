@@ -3,7 +3,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'main.dart';
 
 class ClientAccessPage extends StatefulWidget {
-  const ClientAccessPage({super.key});
+  final Widget? destination;
+  const ClientAccessPage({super.key, this.destination});
 
   @override
   State<ClientAccessPage> createState() => _ClientAccessPageState();
@@ -75,7 +76,7 @@ class _ClientAccessPageState extends State<ClientAccessPage> {
 
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => const MotoPage()),
+        MaterialPageRoute(builder: (_) => widget.destination ?? const MotoPage()),
       );
     } catch (e) {
       if (!mounted) return;

@@ -26,7 +26,7 @@ class _DriverDashboardPageState extends State<DriverDashboardPage> {
 
     final driver = await Supabase.instance.client
         .from('drivers')
-        .select('id, nom_complet')
+        .select('id, full_name')
         .eq('auth_user_id', user.id)
         .maybeSingle();
 
@@ -35,7 +35,7 @@ class _DriverDashboardPageState extends State<DriverDashboardPage> {
     if (driver != null) {
       setState(() {
         driverId = driver['id'].toString();
-        driverName = driver['nom_complet'] ?? 'Chauffeur TICHAP';
+        driverName = driver['full_name'] ?? 'Chauffeur TICHAP';
       });
     }
   }
@@ -50,7 +50,7 @@ class _DriverDashboardPageState extends State<DriverDashboardPage> {
 
     final result = await Supabase.instance.client
         .from('delivery_orders')
-        .select('id, departure, destination, distance_km, price_fcfa, status, accepted_at')
+        .select('id, departure, destination, distance_km, price_fcfa, status, accepted_at, service_type, passenger_count, goods_description, payment_method')
         .eq('driver_id', driverId!)
         .order('accepted_at', ascending: false);
 
@@ -58,93 +58,40 @@ class _DriverDashboardPageState extends State<DriverDashboardPage> {
   }
 
 Future<void> updateCourseStatus(String orderId, String currentStatus, String newStatus) async {
-  if (driverId == null) return;
-  try {
-    final result = await Supabase.instance.client
-        .from('delivery_orders')
-        .update({'status': newStatus})
-        .eq('driver_id', driverId!)
-        .eq('id', orderId)
-        .eq('status', currentStatus)
-        .select()
-        .maybeSingle();
-    if (result == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('La course a changé de statut. Actualisez.')),
-      );
-    } else {
-      setState(() {});
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Statut mis à jour : ' + newStatus)),
-      );
-    }
-  } catch (e) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Erreur : ' + e.toString())),
-    );
-  }
-}
-
-Future<void> acceptOrder(String orderId) async {
-  final client = Supabase.instance.client;
-  final user = client.auth.currentUser;
-
-  if (user == null) return;
-
-  try {
-    final driver = await client
-        .from('drivers')
-        .select('id')
-        .eq('auth_user_id', user.id)
-        .maybeSingle();
-
-    if (driver == null) {
-      throw Exception('Profil chauffeur introuvable.');
-    }
-
-    final result = await client
-        .from('delivery_orders')
-        .update({
-          'driver_id': driver['id'],
-          'status': 'acceptée',
-          'accepted_at': DateTime.now().toUtc().toIso8601String(),
-        })
-        .eq('id', orderId)
-        .eq('status', 'en attente')
-        .filter('driver_id', 'is', null)
-        .select()
-        .maybeSingle();
-
-    if (!mounted) return;
-
-    if (result == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Cette commande a déjà été prise.'),
-        ),
-      );
-    } else {
-      setState(() {
-        selectedIndex = 1;
+    try {
+      await Supabase.instance.client.rpc('update_my_delivery_order_status', params: {
+        'p_order_id': orderId,
+        'p_new_status': newStatus,
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Commande acceptée avec succès !'),
-        ),
-      );
+      if (!mounted) return;
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Statut mis à jour : $newStatus')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Erreur : $e')));
     }
-  } catch (e) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Erreur : $e')),
-    );
   }
-}
+
+  Future<void> acceptOrder(String orderId) async {
+    try {
+      await Supabase.instance.client.rpc('accept_delivery_order', params: {
+        'p_order_id': orderId,
+      });
+      if (!mounted) return;
+      setState(() => selectedIndex = 1);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Commande acceptée avec succès !')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Erreur : $e')));
+    }
+  }
 
   Future<List<Map<String, dynamic>>> loadOrders() async {
     final result = await Supabase.instance.client
         .from('delivery_orders')
-        .select('id, departure, destination, distance_km, price_fcfa, status')
+        .select('id, departure, destination, distance_km, price_fcfa, status, service_type, passenger_count, goods_description, payment_method')
         .eq('status', 'en attente')
         .filter('driver_id', 'is', null)
         .order('created_at', ascending: false);
@@ -192,7 +139,10 @@ Future<void> acceptOrder(String orderId) async {
                     ),
                     const SizedBox(height: 10),
                     Text('Distance : ${course['distance_km']} km'),
-                    Text('Prix : ${course['price_fcfa']} FCFA'),
+                    Text(course['price_fcfa'] == 0 ? 'Prix : sur devis' : 'Prix : ${course['price_fcfa']} FCFA'),
+                    if (course['service_type'] != null) Text('Service : ${course['service_type']}'),
+                    if (course['passenger_count'] != null) Text('Passagers : ${course['passenger_count']}'),
+                    if (course['goods_description'] != null) Text('Marchandises : ${course['goods_description']}'),
                     const SizedBox(height: 8),
                     Text('Statut : ${course['status']}'),
                     const SizedBox(height: 10),
@@ -279,7 +229,10 @@ Future<void> acceptOrder(String orderId) async {
                       ),
                       const SizedBox(height: 10),
                       Text('Distance : ${order['distance_km']} km'),
-                      Text('Prix : ${order['price_fcfa']} FCFA'),
+                      Text(order['price_fcfa'] == 0 ? 'Prix : sur devis' : 'Prix : ${order['price_fcfa']} FCFA'),
+                      if (order['service_type'] != null) Text('Service : ${order['service_type']}'),
+                      if (order['passenger_count'] != null) Text('Passagers : ${order['passenger_count']}'),
+                      if (order['goods_description'] != null) Text('Marchandises : ${order['goods_description']}'),
                       const SizedBox(height: 12),
                       const Text(
                         'En attente',

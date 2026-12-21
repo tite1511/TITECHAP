@@ -6,6 +6,7 @@ import 'client_access_page.dart';
 
 import 'driver_access_page.dart';
 import 'driver_reset_password_page.dart';
+import 'service_order_page.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -108,14 +109,21 @@ class HomePage extends StatelessWidget {
             Icons.inventory_2,
             'Livraison de colis',
             'Envoyez vos colis en toute simplicité.',
-            const ComingSoonPage(title: 'Livraison de colis'),
+            const ClientAccessPage(destination: ServiceOrderPage(title: 'Livraison de colis', serviceType: 'colis', vehicleType: 'moto', ratePerKm: 500)),
           ),
           serviceCard(
             context,
             Icons.local_shipping,
             'Tricycle et camionnette',
             'Transportez vos marchandises.',
-            const ComingSoonPage(title: 'Tricycle et camionnette'),
+            const ClientAccessPage(destination: TricycleChoicePage()),
+          ),
+          serviceCard(
+            context,
+            Icons.airport_shuttle,
+            'Camionnette - marchandises',
+            'Transport de marchandises sur devis.',
+            const ClientAccessPage(destination: ServiceOrderPage(title: 'Camionnette - marchandises', serviceType: 'camionnette_marchandises', vehicleType: 'camionnette', quoteRequired: true, goodsService: true)),
           ),
           serviceCard(
             context,
@@ -169,6 +177,23 @@ class HomePage extends StatelessWidget {
   }
 }
 
+class TricycleChoicePage extends StatelessWidget {
+  const TricycleChoicePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Services tricycle'), backgroundColor: green, foregroundColor: Colors.white),
+      body: ListView(padding: const EdgeInsets.all(20), children: [
+        const Text('Choisissez le service tricycle', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 18),
+        Card(child: ListTile(leading: const Icon(Icons.groups, color: green, size: 36), title: const Text('Transport collectif de passagers'), subtitle: const Text('Pour plusieurs personnes qui voyagent ensemble.'), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ServiceOrderPage(title: 'Tricycle - transport collectif', serviceType: 'tricycle_passagers', vehicleType: 'tricycle', quoteRequired: true, passengerService: true))))),
+        Card(child: ListTile(leading: const Icon(Icons.inventory_2, color: green, size: 36), title: const Text('Transport de marchandises'), subtitle: const Text('Pour les colis et marchandises volumineux.'), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ServiceOrderPage(title: 'Tricycle - marchandises', serviceType: 'tricycle_marchandises', vehicleType: 'tricycle', quoteRequired: true, goodsService: true))))),
+      ]),
+    );
+  }
+}
+
 class MotoPage extends StatefulWidget {
   const MotoPage({super.key});
 
@@ -182,6 +207,7 @@ class _MotoPageState extends State<MotoPage> {
   final distanceController = TextEditingController();
 
   int prix = 400;
+  String paymentMethod = 'Espèces à la livraison';
 
   void calculerPrix() {
     final distance = double.tryParse(distanceController.text) ?? 0;
@@ -233,6 +259,9 @@ class _MotoPageState extends State<MotoPage> {
         'distance_km': distance,
         'price_fcfa': prix,
         'vehicle_type': 'moto',
+        'service_type': 'transport_moto',
+        'payment_method': paymentMethod,
+        'payment_status': 'à régler',
         'status': 'en attente',
       });
 
@@ -295,6 +324,22 @@ class _MotoPageState extends State<MotoPage> {
               prefixIcon: Icon(Icons.route),
               border: OutlineInputBorder(),
             ),
+          ),
+          const SizedBox(height: 18),
+          DropdownButtonFormField<String>(
+            value: paymentMethod,
+            decoration: const InputDecoration(
+              labelText: 'Mode de paiement',
+              border: OutlineInputBorder(),
+            ),
+            items: const [
+              DropdownMenuItem(value: 'Espèces à la livraison', child: Text('Espèces à la livraison')),
+              DropdownMenuItem(value: 'Orange Money', child: Text('Orange Money')),
+              DropdownMenuItem(value: 'MTN Money', child: Text('MTN Money')),
+              DropdownMenuItem(value: 'Moov Money', child: Text('Moov Money')),
+              DropdownMenuItem(value: 'Wave', child: Text('Wave')),
+            ],
+            onChanged: (value) => setState(() => paymentMethod = value ?? paymentMethod),
           ),
           const SizedBox(height: 25),
           Card(
